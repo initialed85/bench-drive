@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bench Drive — isometric wilderness</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e12; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; left: 14px; bottom: 12px; z-index: 5;
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #e8eef4; background: rgba(10, 14, 18, 0.55);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 8px;
+    padding: 8px 12px; pointer-events: none; user-select: none;
+    backdrop-filter: blur(4px);
+  }
+  #hud b { color: #ffd489; letter-spacing: 1px; }
+  #hud .k { color: #9fd3ff; }
+  #seedtag {
+    position: fixed; right: 14px; top: 12px; z-index: 5;
+    font: 11px ui-monospace, monospace; color: #cfe3f5;
+    background: rgba(10,14,18,0.45); border-radius: 6px; padding: 4px 8px;
+    pointer-events: none; user-select: none;
+  }
+  #boot {
+    position: fixed; inset: 0; z-index: 10; display: flex;
+    align-items: center; justify-content: center; text-align: center;
+    color: #cfe3f5; background: #0b0e12;
+    font: 14px ui-monospace, monospace; transition: opacity 0.6s;
+  }
+  #fatal {
+    position: fixed; left: 14px; top: 14px; z-index: 20; max-width: 60ch;
+    color: #ffb4b4; background: rgba(40,8,8,0.9); border: 1px solid #a33;
+    border-radius: 8px; padding: 10px 14px;
+    font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hud">
+  <b>BENCH DRIVE</b><br>
+  <span class="k">&#8593;&#8595;</span> throttle / brake-reverse &nbsp;
+  <span class="k">&#8592;&#8594;</span> steer &nbsp;
+  <span class="k">space</span> handbrake<br>
+  <span class="k">wheel</span> zoom &nbsp;
+  <span class="k">R</span> new world &nbsp;
+  <span class="k">G</span> god rays &nbsp;
+  <span class="k">M</span> sound &nbsp;
+  <span class="k">H</span> hide hud
+</div>
+<div id="seedtag"></div>
+<div id="boot">growing the wilderness&hellip;</div>
+<div id="fatal" hidden></div>
+<script>
+  window.__fatal = function (msg) {
+    var el = document.getElementById('fatal');
+    el.hidden = false;
+    el.textContent = 'bench-drive error:\n' + msg + '\n\n(check network access to unpkg.com for three.js)';
+    var boot = document.getElementById('boot'); if (boot) boot.remove();
+  };
+  window.addEventListener('error', function (e) { window.__fatal(e.message || String(e.error)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__fatal(String(e.reason)); });
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

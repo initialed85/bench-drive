@@ -1,0 +1,7 @@
+{
+  "name": "bench-drive",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Isometric three.js driving toy: procedural canyon wilderness with all the shader toys"
+}
