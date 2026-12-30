@@ -10,10 +10,24 @@ Any static server (ES modules + import maps need `http://`, not `file://`):
 
 ```sh
 python3 -m http.server 8123
-# open http://localhost:8123  (append ?seed=<n> to reproduce a world)
+# open http://localhost:8123
 ```
 
 three.js r160 loads from unpkg via an import map — you need internet on first load.
+
+### URL params
+
+| param | effect |
+| --- | --- |
+| `?seed=<n>` | reproduce a specific world |
+| `?debug=1` | live telemetry (car y/speed, cam pos, scene tris) in the corner tag |
+| `?elev=<deg>` | camera elevation; default 35.264 = true isometric. Drop to ~10 and the sky enters frame |
+| `?sunel=<deg>` / `?sunaz=<deg>` | sun position; e.g. `?elev=8&sunel=2&sunaz=225` frames the sun for flare/god-ray posters |
+| `?rays=0` | start with god rays off |
+
+Note: a true isometric camera looks ~35° down, so the sky disc is geometrically
+out of frame — the flare/rays/sky-glow still shape the lighting and rake in from
+above; use `elev` if you want the full poster shot.
 
 ## Controls
 

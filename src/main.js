@@ -90,7 +90,7 @@ function heightAt(x, z) {
   // rolling hills + occasional basins that flood into lakes
   let h = fbm(x * 0.0045, z * 0.0045, 4, worldSeed) * 10
         + fbm(x * 0.018, z * 0.018, 2, worldSeed + 7) * 1.6
-        - 2.5;
+        + 2.2;
   // ridged rim mountains ring the map so the horizon feels enclosed
   const rim = smoothstep(150, 330, Math.hypot(x, z));
   h += ridged(x * 0.0016 + 31.7, z * 0.0016 - 12.4, 3, worldSeed + 13) ** 2 * 46 * rim;
@@ -98,7 +98,7 @@ function heightAt(x, z) {
   // carve the canyon: pull everything near the centreline down to a riverbed
   const c = carveMask(x, z);
   if (c > 0) {
-    const floorH = -6.5 + fbm(x * 0.05, z * 0.05, 2, worldSeed + 21) * 0.9;
+    const floorH = -4.8 + fbm(x * 0.05, z * 0.05, 2, worldSeed + 21) * 2.8;
     const wall = floorH + Math.max(h - floorH, 0) * 0.22;
     h = lerp(h, wall, c);
   }
@@ -129,8 +129,9 @@ scene.fog = new THREE.Fog(0xbdd7ea, 170, 950);
 const camera = new THREE.PerspectiveCamera(20, window.innerWidth / window.innerHeight, 1, 5000);
 
 // sun ---------------------------------------------------------------------
-const SUN_EL = THREE.MathUtils.degToRad(31);
-const SUN_AZ = THREE.MathUtils.degToRad(255);
+const params = new URLSearchParams(location.search);
+const SUN_EL = THREE.MathUtils.degToRad(clamp(parseFloat(params.get('sunel')) || 31, 4, 80));
+const SUN_AZ = THREE.MathUtils.degToRad(Number.isFinite(parseFloat(params.get('sunaz'))) ? clamp(parseFloat(params.get('sunaz')), 0, 360) : 255);
 const sunVec = new THREE.Vector3(
   Math.cos(SUN_EL) * Math.cos(SUN_AZ),
   Math.sin(SUN_EL),
@@ -169,9 +170,9 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+const SHADOW_EXTENT = 140;
 sun.shadow.camera.near = 10;
-sun.shadow.camera.far = 420;
-const SHADOW_EXTENT = 95;
+sun.shadow.camera.far = 560;
 sun.shadow.camera.left = -SHADOW_EXTENT;
 sun.shadow.camera.right = SHADOW_EXTENT;
 sun.shadow.camera.top = SHADOW_EXTENT;
@@ -200,7 +201,7 @@ const ghostTex = radialTexture([[0, 'rgba(190,215,255,0.9)'], [0.6, 'rgba(140,18
 
 const lensflare = new Lensflare();
 lensflare.addElement(new LensflareElement(flareTex, 110, 0, 0xffeecf));
-lensflare.addElement(new LensflareElement(haloTex, 300, 0.2, 0xbbccdd));
+lensflare.addElement(new LensflareElement(haloTex, 200, 0.2, 0xbbccdd));
 lensflare.addElement(new LensflareElement(ghostTex, 46, 0.45, 0x88aaff));
 lensflare.addElement(new LensflareElement(ghostTex, 80, 0.7, 0xffbb88));
 lensflare.addElement(new LensflareElement(ghostTex, 30, 0.9, 0xaaddff));
@@ -235,7 +236,7 @@ scene.add(cloudGroup);
   const texes = [puffTexture(), puffTexture(), puffTexture()];
   for (let i = 0; i < 16; i++) {
     const mat = new THREE.SpriteMaterial({
-      map: texes[i % 3], transparent: true, opacity: 0.5 + rnd() * 0.25,
+      map: texes[i % 3], transparent: true, opacity: 0.42 + rnd() * 0.22,
       depthWrite: false, fog: false,
     });
     const sp = new THREE.Sprite(mat);
@@ -311,10 +312,10 @@ const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughnes
 
 function faceColour(h, slope, carve, x, z, out) {
   const tint = fbm(x * 0.02, z * 0.02, 2, worldSeed + 55) * 0.5 + 0.5; // 0..1 patchiness
-  if (slope > 0.62) out.setHex(0x8a8177);                       // bare rock on cliffs
+  if (slope > 0.68) out.setHex(0x8a8177);                       // bare rock on cliffs
   else if (carve > 0.45 && h < 9) {                              // canyon walls: terracotta banding
     const band = Math.sin(h * 1.7 + tint * 2) * 0.5 + 0.5;
-    out.setHex(0xb0714d).lerp(new THREE.Color(0xc98f63), band * 0.5);
+    out.setHex(0xb0714d).lerp(new THREE.Color(0xc98f63), band * 0.32);
     if (h < 0.6) out.lerp(new THREE.Color(0x9a6a4a), 0.5);       // damp riverbed rock
   } else if (h < WATER_Y + 0.9) out.setHex(0xd6c294);            // sand
   else if (h > 26) out.lerpColors(new THREE.Color(0x8d867c), new THREE.Color(0xeef2f5), smoothstep(26, 34, h)); // alpine -> snow
@@ -622,9 +623,9 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-let camDist = 72, camDistTarget = 72;
+let camDist = 170, camDistTarget = 170;
 window.addEventListener('wheel', (e) => {
-  camDistTarget = clamp(camDistTarget + e.deltaY * 0.05, 38, 150);
+  camDistTarget = clamp(camDistTarget + e.deltaY * 0.08, 55, 320);
 }, { passive: true });
 
 function regenerate() {
@@ -703,7 +704,7 @@ const GodRaysShader = {
         gl_FragColor = vec4(base, 1.0);
         return;
       }
-      vec2 delta = (uSun - vUv) * (0.38 / float(SAMPLES));
+      vec2 delta = (uSun - vUv) * (0.5 / float(SAMPLES));
       vec2 uv = vUv;
       float illum = 1.0;
       vec3 acc = vec3(0.0);
@@ -711,11 +712,11 @@ const GodRaysShader = {
         uv += delta;
         float m = texture2D(tMask, uv).r;   // 1 = open sky, 0 = occluded
         acc += vec3(1.0, 0.8, 0.55) * m * illum;
-        illum *= 0.945;
+        illum *= 0.962;
       }
       acc /= float(SAMPLES);
-      float fall = smoothstep(1.15, 0.1, distance(vUv, uSun));
-      gl_FragColor = vec4(base + acc * uStrength * fall * 2.4, 1.0);
+      float fall = 1.0 - smoothstep(0.15, 1.9, distance(vUv, uSun));
+      gl_FragColor = vec4(base + acc * uStrength * fall * 3.0, 1.0);
     }`,
 };
 const godraysPass = new ShaderPass(GodRaysShader);
@@ -723,7 +724,8 @@ composer.addPass(godraysPass);
 composer.addPass(new OutputPass());
 
 // quarter-res occlusion mask: black silhouettes on white sky
-let raysOn = true;
+let raysOn = params.get('rays') !== '0';
+let sceneTris = 0;
 const maskRT = new THREE.WebGLRenderTarget(1, 1);
 const maskBlack = new THREE.MeshBasicMaterial({ color: 0x000000 });
 const _v = new THREE.Vector3();
@@ -740,6 +742,7 @@ function renderMask() {
   renderer.setClearColor(0xffffff, 1);
   renderer.clear();
   renderer.render(scene, camera);
+  sceneTris = renderer.info.render.triangles;
   renderer.setRenderTarget(null);
   renderer.setClearColor(oldClear, 1);
   scene.overrideMaterial = null;
@@ -858,7 +861,14 @@ resetCar();
 
 // ---------------------------------------------------------------- camera rig
 
-const ISO_DIR = new THREE.Vector3(1, 1, 1).normalize();
+// classic iso is 35.264° elevation (?elev=N tilts the rig so you can see sky/flare)
+const elevParam = parseFloat(params.get('elev'));
+const CAM_EL = THREE.MathUtils.degToRad(Number.isFinite(elevParam) ? clamp(elevParam, 6, 60) : 35.264);
+const ISO_DIR = new THREE.Vector3(
+  Math.cos(CAM_EL) * Math.SQRT1_2,
+  Math.sin(CAM_EL),
+  Math.cos(CAM_EL) * Math.SQRT1_2,
+).normalize();
 const camTarget = car.pos.clone();
 camera.position.copy(car.pos).addScaledVector(ISO_DIR, camDist);
 
@@ -910,11 +920,15 @@ function updateGodRays(dt) {
   _v.copy(camera.position).addScaledVector(sunVec, 2500).project(camera);
   camera.getWorldDirection(_camDir);
   const facing = _camDir.dot(sunVec);
-  let target = facing > 0.2 ? 1 : 0;
-  if (Math.abs(_v.x) > 1.25 || Math.abs(_v.y) > 1.25 || _v.z > 1) target = 0;
+  // sun is usually above the top of the frame with an iso camera — that's fine,
+  // radial streaks still rake in from the clamped off-screen position
+  let target = facing > 0.12 && _v.z <= 1 ? 0.9 : 0;
   rayStrength = damp(rayStrength, target, 3, dt);
-  u.uSun.value.set(_v.x * 0.5 + 0.5, _v.y * 0.5 + 0.5);
-  u.uStrength.value = rayStrength * 0.5;
+  u.uSun.value.set(
+    clamp(_v.x * 0.5 + 0.5, -0.25, 1.25),
+    clamp(_v.y * 0.5 + 0.5, -0.25, 1.25),
+  );
+  u.uStrength.value = rayStrength * 0.65;
 }
 
 // ---------------------------------------------------------------- resize
@@ -971,3 +985,14 @@ animate();
 
 // small debug handle for console twiddling
 window.__bench = { scene, camera, car, renderer, heightAt, sun, water };
+
+// ?debug=1 → live telemetry in the seed tag
+if (new URLSearchParams(location.search).has('debug')) {
+  const tag = document.getElementById('seedtag');
+  const base = tag.textContent;
+  setTimeout(() => {
+    tag.textContent = `${base} | car y ${car.pos.y.toFixed(1)} spd ${car.speed.toFixed(1)}`
+      + ` | cam ${camera.position.toArray().map((v) => v.toFixed(0)).join(',')}`
+      + ` | tris ${sceneTris}`;
+  }, 1500);
+}
